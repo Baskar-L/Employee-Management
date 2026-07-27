@@ -1,62 +1,96 @@
 import React, {
-  createContext,
-  useEffect,
-  useState,
+    createContext,
+    useContext,
+    useEffect,
+    useState
 } from "react";
 
-import { jwtDecode } from "jwt-decode";
+const AuthContext = createContext();
 
-export const AuthContext =
-  createContext();
+export const AuthProvider = ({ children }) => {
 
-export const AuthProvider = ({
-  children,
-}) => {
+    const [user, setUser] = useState(null);
 
-  const [user, setUser] =
-    useState(null);
+    const [token, setToken] = useState(
+        sessionStorage.getItem("token") || null
+    );
 
-  useEffect(() => {
+    const [loading, setLoading] = useState(true);
 
-    const token =
-      sessionStorage.getItem("token");
+    useEffect(() => {
 
-    if (!token) return;
+        const storedToken = sessionStorage.getItem("token");
 
-    try {
+        const storedUser = sessionStorage.getItem("user");
 
-      const decoded =
-        jwtDecode(token);
+        if (storedToken) {
 
-      setUser(decoded);
+            setToken(storedToken);
 
-    } catch (error) {
+        }
 
-      console.log(error);
+        if (storedUser) {
 
-      sessionStorage.removeItem(
-        "token"
-      );
+            setUser(JSON.parse(storedUser));
 
-      sessionStorage.removeItem(
-        "activeRole"
-      );
+        }
 
-      sessionStorage.removeItem(
-        "roles"
-      );
-    }
+        setLoading(false);
 
-  }, []);
+    }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        setUser,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+    const login = (userData, jwtToken) => {
+
+        sessionStorage.setItem("token", jwtToken);
+
+        sessionStorage.setItem(
+            "user",
+            JSON.stringify(userData)
+        );
+
+        setToken(jwtToken);
+
+        setUser(userData);
+
+    };
+
+    const logout = () => {
+
+        sessionStorage.removeItem("token");
+
+        sessionStorage.removeItem("user");
+
+        setUser(null);
+
+        setToken(null);
+
+    };
+
+    return (
+
+        <AuthContext.Provider
+            value={{
+                user,
+                token,
+                loading,
+                login,
+                logout,
+                isAuthenticated: !!token
+            }}
+        >
+
+            {children}
+
+        </AuthContext.Provider>
+
+    );
+
 };
+
+export const useAuthContext = () => {
+
+    return useContext(AuthContext);
+
+};
+
+export default AuthContext;

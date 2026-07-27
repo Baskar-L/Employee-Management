@@ -1,332 +1,182 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import {
-  FaUserCircle,
-  FaBars,
-} from "react-icons/fa";
+import { FaBars, FaUserCircle } from "react-icons/fa";
 
-import { useContext } from "react";
-
-import {RoleContext,} from "../Context/RoleContext";
-
-import {useNavigate,} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import Modal from "../Helpers/Modal";
-import { SuccessMessage } from "../Helpers/Toast";
-
-
 
 import useAuth from "../../Hooks/useAuth";
+import { useToast } from "../Context/ToastContext";
 
-const Navbar = ({
-  setSidebarOpen,
-}) => {
+const Navbar = ({ setSidebarOpen }) => {
 
-  const navigate =
-    useNavigate();
+    const navigate = useNavigate();
+    const { showToast } = useToast();
+    const menuRef = useRef(null);
 
+    const { user, logout } = useAuth();
 
+    const [openMenu, setOpenMenu] = useState(false);
 
+    const [logoutModal, setLogoutModal] = useState(false);
 
-  const { user } = useAuth();
+    const handleLogout = () => {
 
-  const {
-    activeRole,
-    switchRole,
-  } = useContext(RoleContext);
+        showToast("success", "Logged out successfully");
 
-  const userRoles =
-    user?.roles || [];
+        setLogoutModal(false);
 
-  const [openMenu,
-    setOpenMenu] =
-    useState(false);
+        setTimeout(() => {
+            logout();
+            navigate("/login");
+        }, 500);
 
-  const [logoutModal,
-    setLogoutModal] =
-    useState(false);
-
-  const [toast, setToast] =
-    useState({
-      type: "",
-      message: "",
-      id: null,
-    });
+    };
 
 
-  const showToast = (
-    type,
-    message
-  ) => {
+    useEffect(() => {
 
-    setToast({
-      type,
-      message,
-      id: Date.now(),
-    });
+        const handleClickOutside = (event) => {
 
-  };
-  /* LOGOUT */
-
-  const handleLogout = () => {
-
-    setLogoutModal(false);
-
-    sessionStorage.removeItem(
-      "token"
-    );
-
-    sessionStorage.removeItem(
-      "roles"
-    );
-
-    sessionStorage.removeItem(
-      "activeRole"
-    );
-
-    showToast(
-      "success",
-      "Logout Successfully"
-    );
-
-    setTimeout(() => {
-
-      navigate("/login");
-
-    }, 1200);
-
-  };
-
-  return (
-
-    <>
-
-      {/* NAVBAR */}
-
-      <div
-        className="
-    w-full
-    h-full
-    px-4
-    flex items-center
-    justify-between
-    
-  "
-      >
-
-        {/* MOBILE MENU */}
-
-        <button
-          onClick={() =>
-            setSidebarOpen(true)
-          }
-          className="
-            md:hidden
-            text-2xl
-            text-[#254593]
-          "
-        >
-
-          <FaBars />
-
-        </button>
-
-        {/* RIGHT */}
-
-        <div className="relative ml-auto">
-
-          <button
-            onClick={() =>
-              setOpenMenu(!openMenu)
+            if (
+                menuRef.current &&
+                !menuRef.current.contains(event.target)
+            ) {
+                setOpenMenu(false);
             }
-            className="
-              text-3xl
-              text-[#254593]
-            "
-          >
 
-            <FaUserCircle />
+        };
 
-          </button>
+        document.addEventListener("mousedown", handleClickOutside);
 
-          {/* DROPDOWN */}
+        return () =>
+            document.removeEventListener("mousedown", handleClickOutside);
 
-          {openMenu && (
+    }, []);
 
-            <div
-              className="
-                absolute right-0 mt-3
-                w-48
-                bg-white
-                rounded-xl
-                shadow-xl
-                border
-                z-20
-              "
-            >
+    return (
 
-              <div
-                className="
-    p-4 border-b
-    text-[#254593]
-  "
-              >
+        <>
 
-                <p className="font-semibold">
-                  Roles
-                </p>
+            <div className="flex justify-between items-center px-5 h-full">
 
-                <div className="mt-2 space-y-1">
+                <button
 
-                  {userRoles.map((role) => (
+                    onClick={() => setSidebarOpen(true)}
+
+                    className="md:hidden text-2xl text-[#254593]"
+
+                >
+
+                    <FaBars />
+
+                </button>
+
+                <div className="ml-auto relative "  ref={menuRef}>
 
                     <button
-                      key={role}
-                      onClick={() => {
 
-                        switchRole(role);
+                        onClick={() => setOpenMenu(!openMenu)}
 
-                        setOpenMenu(false);
+                        className="text-3xl text-[#254593]"
 
-                        if (role === "admin") {
-
-                          navigate("/home");
-
-                        } else if (role === "manager") {
-
-                          navigate("/bank/list");
-
-                        } else if (role === "staff") {
-
-                          navigate("/members");
-
-                        }
-
-                      }}
-                      className={`
-        w-full
-        text-left
-        px-2
-        py-2
-        rounded-lg
-        capitalize
-        hover:bg-gray-100
-
-        ${activeRole === role
-                          ? "bg-blue-50 font-semibold text-[#254593]"
-                          : ""
-                        }
-      `}
                     >
 
-                      {role}
+                        <FaUserCircle />
 
                     </button>
 
-                  ))}
+                    {
+
+                        openMenu &&
+
+                        <div className="absolute right-0 mt-3 w-56 bg-white rounded-lg shadow-lg border">
+
+                            <div className="p-4 border-b">
+
+                                <p className="font-semibold">
+
+                                    {user?.name}
+
+                                </p>
+
+                                <p className="text-sm text-gray-500">
+
+                                    {user?.email}
+
+                                </p>
+
+                            </div>
+
+                            <button
+
+                                onClick={() => {
+
+                                    setOpenMenu(false);
+
+                                    setLogoutModal(true);
+
+                                }}
+
+                                className="w-full text-left px-4 py-3 hover:bg-gray-100 text-red-500"
+
+                            >
+
+                                Logout
+
+                            </button>
+
+                        </div>
+
+                    }
 
                 </div>
-              </div>
-
-              <button
-                onClick={() => {
-
-                  setOpenMenu(false);
-
-                  setLogoutModal(true);
-
-                }}
-                className="
-                  w-full text-left
-                  px-4 py-3
-                  hover:bg-gray-100
-                  text-red-500
-                  transition
-                "
-              >
-
-                Logout
-
-              </button>
 
             </div>
 
-          )}
+            <Modal
 
-        </div>
+                isOpen={logoutModal}
 
-      </div>
+                onClose={() => setLogoutModal(false)}
 
-      {/* LOGOUT MODAL */}
+                title="Logout"
 
-      <Modal
-        isOpen={logoutModal}
-        onClose={() =>
-          setLogoutModal(false)
-        }
-        title="Confirm Logout"
-        size="sm"
-      >
+                size="sm"
 
-        <div>
-
-          <p className="text-gray-600">
-
-            Are you sure want to logout?
-
-          </p>
-
-          <div
-            className="
-              flex justify-end
-              gap-3 mt-5
-            "
-          >
-
-            <button
-              onClick={() =>
-                setLogoutModal(false)
-              }
-              className="
-                px-4 py-2
-                rounded-lg border
-              "
             >
 
-              No
+                <p>
 
-            </button>
+                    Are you sure you want to logout?
 
-            <button
-              onClick={handleLogout}
-              className="primary-btn"
-            >
+                </p>
 
-              Yes
+                <div className="flex justify-end gap-3 mt-5">
 
-            </button>
+            
 
-          </div>
+                    <button
 
-        </div>
+                        className="primary-btn"
 
-      </Modal>
+                        onClick={handleLogout}
 
+                    >
 
-      {/* TOAST */}
+                        Logout
 
-      {toast.type === "success" && (
+                    </button>
 
-        <SuccessMessage
-          key={toast.id}
-          Message={toast.message}
-        />
+                </div>
 
-      )}
+            </Modal>
 
-    </>
+        </>
 
-  );
+    );
+
 };
 
 export default Navbar;

@@ -1,104 +1,32 @@
-import React from "react";
+import { Navigate } from "react-router-dom";
+import useAuth from "../../Hooks/useAuth";
 
-import {
-  Navigate,
-} from "react-router-dom";
+const ProtectedRoutes = ({ children }) => {
 
-import {
-  jwtDecode,
-} from "jwt-decode";
+    const {
+        loading,
+        isAuthenticated
+    } = useAuth();
 
-const ProtectedRoutes = ({
-  children,
-  allowedRoles = [],
-}) => {
+    if (loading) {
 
-  const token =
-    sessionStorage.getItem(
-      "token"
-    );
+        return (
+            <div className="flex justify-center items-center h-screen">
 
-  if (!token) {
+                Loading...
 
-    return (
-      <Navigate
-        to="/login"
-        replace
-      />
-    );
-
-  }
-
-  try {
-
-    const decoded =
-      jwtDecode(token);
-
-    /* TOKEN EXPIRY CHECK */
-
-    if (
-      decoded.exp * 1000 <
-      Date.now()
-    ) {
-
-      sessionStorage.clear();
-
-      return (
-        <Navigate
-          to="/login"
-          replace
-        />
-      );
+            </div>
+        );
 
     }
 
-    /* ROLE CHECK */
+    if (!isAuthenticated) {
 
-    const roles =
-      decoded.roles || [];
-
-    if (
-      allowedRoles.length > 0
-    ) {
-
-      const isAllowed =
-        allowedRoles.some(
-          (role) =>
-            roles.includes(role)
-        );
-
-      if (!isAllowed) {
-
-        return (
-          <Navigate
-            to="/unauthorized"
-            replace
-          />
-        );
-
-      }
+        return <Navigate to="/login" replace />;
 
     }
 
     return children;
-
-  } catch (error) {
-
-    console.log(
-      "Protected Route Error:",
-      error
-    );
-
-    sessionStorage.clear();
-
-    return (
-      <Navigate
-        to="/login"
-        replace
-      />
-    );
-
-  }
 
 };
 

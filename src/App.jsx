@@ -1,215 +1,150 @@
 
+
+
 import React from "react";
-import {
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
+import { AuthProvider } from "./Components/Context/AuthContext";
+import { ToastProvider } from "./Components/Context/ToastContext";
 
-import { RoleProvider, } from "./Components/Context/RoleContext";
-import { AuthProvider, } from "./Components/Context/AuthContext";
-import { ToastProvider, } from "./Components/Context/ToastContext";
 import ProtectedRoutes from "./Components/ProtectedRoutes/ProtectedRoutes";
+
 import MainLayout from "./Components/Layout/MainLayout";
-import Modal from "./Components/Helpers/Modal";
-import AuthSessionManager from "./Components/Helpers/AuthSessionManager";
+
 import ScrollToTop from "./Components/Helpers/ScrollToTop";
-import Unauthorized from "./Pages/Auth/Unauthorized";
+import AuthSessionManager from "./Components/Helpers/AuthSessionManager";
 import SessionExpired from "./Components/Helpers/SessionExpired";
 
-
 import Login from "./Pages/Auth/Login";
-import Home from "./Pages/Home/Home";
-import BankList from "./Pages/Bank/BankList";
-import AddBank from "./Pages/Bank/AddBank";
-import MemberList from "./Pages/Members/MemberList";
-import Expense from "./Pages/Expense/Expense";
+
+import Dashboard from "./Pages/Dashboard/Dashboard";
+
+import EmployeeList from "./Pages/Employees/EmployeeList";
 
 
-export const BACKENDURL = import.meta.env.VITE_BACKEND_API_URL;
+
+export const BACKENDURL =
+    import.meta.env.VITE_BACKEND_API_URL;
 
 function App() {
-  const [sessionExpired, setSessionExpired] = React.useState(false);
-  const [blocked, setBlocked] = React.useState(false);
-  
-  const handleSessionTimeout =
-    () => {
 
-      setSessionExpired(true);
+    const [sessionExpired, setSessionExpired] =
+        React.useState(false);
 
-      setTimeout(() => {
+    const handleSessionTimeout = () => {
 
-        sessionStorage.clear();
+        setSessionExpired(true);
 
-        window.location.href =
-          "/login";
+        setTimeout(() => {
 
-      }, 3000);
+            sessionStorage.clear();
+
+            window.location.href = "/login";
+
+        }, 3000);
 
     };
 
+    React.useEffect(() => {
 
+        const handleTokenExpired = () => {
 
-  React.useEffect(() => {
+            setSessionExpired(true);
 
-    const handleTokenExpired = () => {
-      setSessionExpired(true);
+            setTimeout(() => {
 
-      setTimeout(() => {
+                sessionStorage.clear();
 
-        sessionStorage.removeItem("token");
+                window.location.href = "/login";
 
-        window.location.href = "/";
+            }, 3000);
 
-      }, 3000);
-    };
+        };
 
-    window.addEventListener("tokenExpired", handleTokenExpired);
+        window.addEventListener(
+            "tokenExpired",
+            handleTokenExpired
+        );
 
-    return () => {
-      window.removeEventListener("tokenExpired", handleTokenExpired);
-    };
+        return () => {
 
-  }, []);
+            window.removeEventListener(
+                "tokenExpired",
+                handleTokenExpired
+            );
 
+        };
 
+    }, []);
 
+    return (
 
-  return (
+        <AuthProvider>
 
-    <AuthProvider>
+            <ToastProvider>
 
-      <RoleProvider>
+                <AuthSessionManager
+                    onSessionExpired={handleSessionTimeout}
+                />
 
-        <ToastProvider>
+                <SessionExpired
+                    isOpen={sessionExpired}
+                />
 
+                <ScrollToTop />
 
+                <Routes>
 
+                    <Route
+                        path="/"
+                        element={<Navigate to="/login" />}
+                    />
 
+                    <Route
+                        path="/login"
+                        element={<Login />}
+                    />
 
-          <AuthSessionManager
-            onSessionExpired={
-              handleSessionTimeout
-            }
-          />
+                    <Route
+                        path="/dashboard"
+                        element={
+                            <ProtectedRoutes>
 
-          <SessionExpired
-            isOpen={sessionExpired}
-          />
+                                <MainLayout>
 
+                                    <Dashboard />
 
-          <ScrollToTop />
+                                </MainLayout>
 
-          <Routes>
+                            </ProtectedRoutes>
+                        }
+                    />
 
-            <Route
-              path="/"
-              element={<Navigate to="/login" />}
-            />
+                    <Route
+                        path="/employees"
+                        element={
+                            <ProtectedRoutes>
 
-            <Route
-              path="/login"
-              element={<Login />}
-            />
+                                <MainLayout>
 
-            <Route
-              path="/home"
-              element={
-                <ProtectedRoutes
-                  allowedRoles={[
-                    "admin",
-                    "manager",
-                    "staff",
-                  ]}
-                >
-                  <MainLayout>
-                    <Home />
-                  </MainLayout>
-                </ProtectedRoutes>
-              }
-            />
+                                    <EmployeeList />
 
-            <Route
-              path="/bank/list"
-              element={
-                <ProtectedRoutes
-                  allowedRoles={[
-                    "admin",
-                    "manager",
-                  ]}
-                >
-                  <MainLayout>
-                    <BankList />
-                  </MainLayout>
-                </ProtectedRoutes>
-              }
-            />
+                                </MainLayout>
 
-            <Route
-              path="/bank/add"
-              element={
-                <ProtectedRoutes
-                  allowedRoles={[
-                    "admin",
-                  ]}
-                >
-                  <MainLayout>
-                    <AddBank />
-                  </MainLayout>
-                </ProtectedRoutes>
-              }
-            />
+                            </ProtectedRoutes>
+                        }
+                    />
 
-            <Route
-              path="/members"
-              element={
-                <ProtectedRoutes
-                  allowedRoles={[
-                    "admin",
-                    "staff",
-                  ]}
-                >
-                  <MainLayout>
-                    <MemberList />
-                  </MainLayout>
-                </ProtectedRoutes>
-              }
-            />
+            
 
-            <Route
-              path="/expense"
-              element={
-                <ProtectedRoutes
-                  allowedRoles={[
-                    "admin",
-                  ]}
-                >
-                  <MainLayout>
-                    <Expense />
-                  </MainLayout>
-                </ProtectedRoutes>
-              }
-            />
+                </Routes>
 
+            </ToastProvider>
 
+        </AuthProvider>
 
-            <Route
-              path="/unauthorized"
-              element={
-                <Unauthorized />
-              }
-            />
+    );
 
-          </Routes>
-
-
-        </ToastProvider>
-
-      </RoleProvider>
-
-    </AuthProvider>
-  );
 }
 
 export default App;

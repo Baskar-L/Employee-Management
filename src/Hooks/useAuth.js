@@ -1,12 +1,10 @@
-
 import { useContext } from "react";
-
-import {
-  AuthContext,
-} from "../Components/Context/AuthContext";
+import AuthContext from "../Components/Context/AuthContext";
 
 const useAuth = () => {
-  return useContext(AuthContext);
+
+    return useContext(AuthContext);
+
 };
 
 export default useAuth;

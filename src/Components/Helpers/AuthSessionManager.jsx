@@ -8,8 +8,11 @@ import {
   jwtDecode,
 } from "jwt-decode";
 
-const INACTIVITY_LIMIT =
-  5000; // 5 sec testing
+// const INACTIVITY_LIMIT =
+//   5000; // 5 sec testing
+
+
+const INACTIVITY_LIMIT = 60 * 60 * 1000; 
 
 export default function AuthSessionManager({
   onSessionExpired,

@@ -1,178 +1,205 @@
-import React, {
-  useState,
-  useContext,
-} from "react";
+
+
+import { useState } from "react";
+
+import { useNavigate } from "react-router-dom";
+
+import { BACKENDURL } from "../../App";
 
 import axios from "axios";
-import { jwtDecode } from "jwt-decode";
 
-import {
-  useNavigate,
-} from "react-router-dom";
-
-import {
-  BACKENDURL,
-} from "../../App";
-
-import {
-  RoleContext,
-} from "../../Components/Context/RoleContext";
+import useAuth from "../../Hooks/useAuth";
+import { useToast } from "../../Components/Context/ToastContext";
 
 const Login = () => {
 
-  const navigate =
-    useNavigate();
+    const navigate = useNavigate();
 
-  const {
-    switchRole,
-  } = useContext(RoleContext);
+    const { login } = useAuth();
 
-  const [form, setForm] =
-    useState({
-      email: "",
-      password: "",
+    const [loading, setLoading] = useState(false);
+
+    const [error, setError] = useState("");
+    const { showToast } = useToast();
+
+    const [form, setForm] = useState({
+
+        email: "",
+
+        password: ""
+
     });
 
-  const login = async (
-    e
-  ) => {
+    const handleChange = (e) => {
 
-    e.preventDefault();
+        setForm({
 
+            ...form,
 
+            [e.target.name]: e.target.value
 
-    try {
+        });
 
-      const res =
-        await axios.post(
-          `${BACKENDURL}/auth/login`,
-          form
-        );
+    };
 
+    const handleSubmit = async (e) => {
 
+        e.preventDefault();
 
-      const roles =
-        res.data.user.roles || [];
+        setError("");
 
-      sessionStorage.setItem(
-        "token",
-        res.data.token
-      );
+        if (!form.email || !form.password) {
 
+            setError("All fields are required");
 
-      window.dispatchEvent(
-        new Event(
-          "loginSuccess"
-        )
-      );
+            showToast("warning", "All fields are required");
 
-      console.log(
-        jwtDecode(
-          res.data.token
-        )
-      );
+            return;
+        }
 
-      sessionStorage.setItem(
-        "roles",
-        JSON.stringify(roles)
-      );
+        try {
 
-      if (roles.length > 0) {
+            setLoading(true);
 
-        const defaultRole =
-          roles[0];
+            const res = await axios.post(
 
-        switchRole(
-          defaultRole
-        );
+                `${BACKENDURL}/auth/login`,
 
-        sessionStorage.setItem(
-          "activeRole",
-          defaultRole
-        );
+                form
 
-        if (
-          defaultRole === "admin"
-        ) {
+            );
 
-          navigate("/home");
+            login(
 
-        } else if (
-          defaultRole === "manager"
-        ) {
+                res.data.user,
 
-          navigate("/bank/list");
+                res.data.token
 
-        } else if (
-          defaultRole === "staff"
-        ) {
+            );
+            showToast("success", "Login Successful");
 
-          navigate("/members");
+            navigate("/dashboard");
 
         }
 
-      }
+        catch (err) {
 
-    } catch (err) {
+            const message =
+                err.response?.data?.message ||
+                "Login Failed";
 
-      console.log(err);
+            setError(message);
 
-    }
+            showToast("error", message);
+        }
 
-  };
+        finally {
 
-  return (
+            setLoading(false);
 
-    <div className="min-h-screen flex items-center justify-center">
+        }
 
-      <form
-        onSubmit={login}
-        className="bg-white p-8 rounded-lg shadow w-[400px]"
-      >
+    };
 
-        <h2 className="text-2xl font-bold mb-5">
-          Login
-        </h2>
+    return (
 
-        <input
-          type="email"
-          placeholder="Email"
-          className="w-full border p-3 mb-3 rounded"
-          value={form.email}
-          onChange={(e) =>
-            setForm({
-              ...form,
-              email: e.target.value,
-            })
-          }
-        />
+        <div className="min-h-screen bg-gray-100 flex items-center justify-center">
 
-        <input
-          type="password"
-          placeholder="Password"
-          className="w-full border p-3 mb-3 rounded"
-          value={form.password}
-          onChange={(e) =>
-            setForm({
-              ...form,
-              password:
-                e.target.value,
-            })
-          }
-        />
+            <form
 
-        <button
-          type="submit"
-          className="bg-[#254593] text-white w-full p-3 rounded"
-        >
-          Login
-        </button>
+                onSubmit={handleSubmit}
 
-      </form>
+                className="bg-white w-[400px] rounded-xl shadow-lg p-8"
 
-    </div>
+            >
 
-  );
+                <h2 className="text-3xl text-[#254593] font-bold text-center mb-6">
+
+                    Employee Management System
+
+                </h2>
+
+                   <h2 className="text-xl font-bold text-center mb-6">
+
+                    Login
+
+                </h2>
+
+        
+
+                <div className="mb-4">
+
+                    <label>Email</label>
+
+                    <input
+
+                        type="email"
+
+                        name="email"
+
+                        className="input-box"
+
+                        placeholder="Enter Email"
+
+                        value={form.email}
+
+                        onChange={handleChange}
+
+                    />
+
+                </div>
+
+                <div className="mb-5">
+
+                    <label>Password</label>
+
+                    <input
+
+                        type="password"
+
+                        name="password"
+
+                        className="input-box"
+
+                        placeholder="Enter Password"
+
+                        value={form.password}
+
+                        onChange={handleChange}
+
+                    />
+
+                </div>
+
+                <button
+
+                    className="primary-btn w-full"
+
+                    disabled={loading}
+
+                >
+
+                    {
+
+                        loading
+
+                            ?
+
+                            "Please Wait..."
+
+                            :
+
+                            "Login"
+
+                    }
+
+                </button>
+
+            </form>
+
+        </div>
+
+    );
 
 };
 

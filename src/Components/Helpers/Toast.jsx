@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 /* =========================
    SUCCESS MESSAGE
@@ -24,7 +25,7 @@ export function SuccessMessage({ message }) {
 
   if (!visible) return null;
 
-  return (
+return createPortal(
 
     <div
       id="toast-success"
@@ -33,7 +34,7 @@ export function SuccessMessage({ message }) {
         fixed
         top-5
         right-5
-        z-[9999]
+        z-[10000]
         flex
         items-center
         w-fit
@@ -122,7 +123,8 @@ export function SuccessMessage({ message }) {
 
       </button>
 
-    </div>
+    </div>,
+      document.body
   );
 }
 
@@ -150,7 +152,7 @@ export function FailedMessage({ message }) {
 
   if (!visible) return null;
 
-  return (
+  return createPortal(
 
     <div
       id="toast-danger"
@@ -159,7 +161,7 @@ export function FailedMessage({ message }) {
         fixed
         top-5
         right-5
-        z-[9999]
+        z-[10000]
         flex
         items-center
         w-fit
@@ -248,7 +250,8 @@ export function FailedMessage({ message }) {
 
       </button>
 
-    </div>
+    </div>,
+      document.body
   );
 }
 
@@ -276,7 +279,7 @@ export function WarningMessage({ message }) {
 
   if (!visible) return null;
 
-  return (
+  return createPortal(
 
     <div
       id="toast-warning"
@@ -285,7 +288,7 @@ export function WarningMessage({ message }) {
         fixed
         top-5
         right-5
-        z-[9999]
+        z-[10000]
         flex
         items-center
         w-fit
@@ -374,6 +377,7 @@ export function WarningMessage({ message }) {
 
       </button>
 
-    </div>
+    </div>,
+      document.body
   );
 }

@@ -8,7 +8,7 @@ function BackButton({ className = "" }) {
   const { allowNavigation } = useContext(NavigationContext);
 
   const handleBack = () => {
-    allowNavigation.current = true; // ✅ allow internal back
+    allowNavigation.current = true; 
     navigate(-1);
   };
 
