@@ -1,79 +1,99 @@
-const User = require("../models/User");
+import bcrypt from "bcryptjs";
+import User from "../models/User.js";
+import generateToken from "../utils/generateToken.js";
 
-const bcrypt =require("bcryptjs");
+// ===========================================
+// Login User
+// POST : /api/auth/login
+// Public
+// ===========================================
 
-const jwt = require("jsonwebtoken");
-
-exports.login =
-  async (req, res) => {
-
+const loginUser = async (req, res, next) => {
     try {
 
-      const {
-        email,
-        password,
-      } = req.body;
+        const { email, password } = req.body;
 
-      const user =
-        await User.findOne({
-          email,
+        // ==========================
+        // Required Validation
+        // ==========================
+
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and Password are required"
+            });
+        }
+
+        // ==========================
+        // Email Validation
+        // ==========================
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid email format"
+            });
+        }
+
+        // ==========================
+        // Find User
+        // ==========================
+
+        const user = await User.findOne({
+            email: email.toLowerCase()
         });
 
-      if (!user) {
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid Email or Password"
+            });
+        }
 
-        return res.status(400).json({
-          message:
-            "Invalid Email",
-        });
+    
 
-      }
-
-      const isMatch =
-        await bcrypt.compare(
-          password,
-          user.password
+        const isMatch = await bcrypt.compare(
+            password,
+            user.password
         );
 
-      if (!isMatch) {
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid Email or Password"
+            });
+        }
 
-        return res.status(400).json({
-          message:
-            "Invalid Password",
+        // ==========================
+        // Generate JWT
+        // ==========================
+
+        const token = generateToken(user._id);
+
+        // ==========================
+        // Success Response
+        // ==========================
+
+        return res.status(200).json({
+            success: true,
+            message: "Login Successful",
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email
+            }
         });
-
-      }
-
-      const token =
-        jwt.sign(
-          {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            roles: user.roles,
-          },
-          process.env.JWT_SECRET,
-          {
-            expiresIn:
-              process.env.JWT_EXPIRE,
-          }
-        );
-
-      res.json({
-        token,
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          roles: user.roles,
-        },
-      });
 
     } catch (error) {
 
-      res.status(500).json({
-        message:
-          error.message,
-      });
+        next(error);
 
     }
-  };
+};
+
+export {
+    loginUser
+};

@@ -1,42 +1,25 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
-const userSchema =
-  new mongoose.Schema(
-    {
-      name: {
-        type: String,
-        required: true,
-      },
-
-      email: {
-        type: String,
-        required: true,
-        unique: true,
-      },
-
-      password: {
-        type: String,
-        required: true,
-      },
-
-      roles: [
-        {
-          type: String,
-          enum: [
-            "admin",
-            "manager",
-            "staff",
-          ],
-        },
-      ],
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String
     },
-    {
-      timestamps: true,
-    }
-  );
 
-module.exports =
-  mongoose.model(
-    "User",
-    userSchema
-  );
+    email: {
+      type: String,
+      unique: true
+    },
+
+    password: {
+      type: String
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+const User = mongoose.model("User", userSchema);
+
+export default User;

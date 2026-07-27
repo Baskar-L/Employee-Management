@@ -1,66 +1,53 @@
-const jwt =
-  require("jsonwebtoken");
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
-module.exports =
-  (
-    allowedRoles = []
-  ) =>
-  (req, res, next) => {
-
-    const authHeader =
-      req.headers.authorization;
-
-    if (
-      !authHeader ||
-      !authHeader.startsWith(
-        "Bearer "
-      )
-    ) {
-
-      return res.status(401).json({
-        message:
-          "No Token",
-      });
-
-    }
-
+const protect = async (req, res, next) => {
     try {
 
-      const token =
-        authHeader.split(
-          " "
-        )[1];
+        let token;
 
-      const decoded =
-        jwt.verify(
-          token,
-          process.env.JWT_SECRET
-        );
+        if (
+            req.headers.authorization &&
+            req.headers.authorization.startsWith("Bearer")
+        ) {
 
-      req.user = decoded;
+            token = req.headers.authorization.split(" ")[1];
 
-      if (
-        allowedRoles.length &&
-        !allowedRoles.includes(
-          decoded.role
-        )
-      ) {
+            const decoded = jwt.verify(
+                token,
+                process.env.JWT_SECRET
+            );
 
-        return res.status(403).json({
-          message:
-            "Access Denied",
-        });
+            const user = await User.findById(decoded.id).select("-password");
 
-      }
+            if (!user) {
+                return res.status(401).json({
+                    success: false,
+                    message: "User not found"
+                });
+            }
 
-      next();
+            req.user = user;
+
+            next();
+
+        } else {
+
+            return res.status(401).json({
+                success: false,
+                message: "Token not found"
+            });
+
+        }
 
     } catch (error) {
 
-      return res.status(401).json({
-        message:
-          "Invalid Token",
-      });
+        return res.status(401).json({
+            success: false,
+            message: "Invalid Token"
+        });
 
     }
-  };
+};
+
+export { protect };
